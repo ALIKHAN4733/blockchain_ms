@@ -17,18 +17,20 @@ from pydantic import BaseModel
 from src.drap import DRap
 from src.model import Predictor
 from src.governance import Guardrails
-from scripts.demo import StubExtractor
+from src.extractor import SymptomExtractor
 
 ROOT = Path(__file__).parent.parent
 DATA = ROOT / "data"
 STATIC = ROOT / "static"
 
-app = FastAPI(title="Symptom Blockchain API (stub)")
+app = FastAPI(title="Symptom Blockchain API")
 app.add_middleware(
     CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
 )
 
-extractor = StubExtractor(DATA / "symptom_vocab.json")
+print("Loading BioBERT NER model...")
+extractor = SymptomExtractor(DATA / "symptom_vocab.json")
+print("BioBERT loaded.")
 drap      = DRap(DATA / "drap_templates.json", top_k=5)
 predictor = Predictor(DATA / "model.joblib", DATA / "pk_formulary.json")
 guard     = Guardrails(DATA / "pk_formulary.json")

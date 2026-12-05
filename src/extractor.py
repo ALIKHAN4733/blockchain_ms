@@ -46,7 +46,8 @@ class SymptomExtractor:
 
     def extract(self, text: str) -> ExtractionResult:
         spans = self.ner(text)
-        keep = {"Sign_symptom", "Disease_disorder", "Biological_structure"}
+        keep = {"Sign_symptom", "Disease_disorder", "Biological_structure",
+                "Detailed_description", "History"}
         found: set[str] = set()
         for s in spans:
             if s["entity_group"] not in keep:
@@ -54,6 +55,20 @@ class SymptomExtractor:
             term = self._canon(s["word"])
             if term in self.index:
                 found.add(term)
+                continue
+            for vocab_term in self.vocab:
+                if vocab_term.startswith("symptom_"):
+                    continue
+                if vocab_term in term or term in vocab_term:
+                    found.add(vocab_term)
+                    break
+
+        text_canon = self._canon(text)
+        for vocab_term in self.vocab:
+            if vocab_term.startswith("symptom_"):
+                continue
+            if vocab_term in text_canon:
+                found.add(vocab_term)
 
         vec = np.zeros(VOCAB_SIZE, dtype=np.float32)
         for t in found:
