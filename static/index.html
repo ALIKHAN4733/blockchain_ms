@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Symptom Blockchain · Patient Console</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: #121833;
+    --panel-2: #1a2246;
+    --ink: #e9ecff;
+    --ink-dim: #9aa3c7;
+    --accent: #7c9cff;
+    --ok: #4ade80;
+    --bad: #f87171;
+    --warn: #fbbf24;
+    --border: #273061;
+    --running: #60a5fa;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+               font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+  .app { max-width: 920px; margin: 0 auto; padding: 24px 20px 48px; }
+  header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 20px; }
+  header h1 { font-size: 20px; margin: 0; letter-spacing: 0.2px; }
+  header .tag { font-size: 11px; color: var(--ink-dim); border: 1px solid var(--border);
+                padding: 2px 8px; border-radius: 999px; }
+  .chat { display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px; }
+  .msg { padding: 12px 14px; border-radius: 12px; max-width: 78%; white-space: pre-wrap; }
+  .msg.patient { align-self: flex-end; background: var(--accent); color: #0b1020; }
+  .msg.bot { align-self: flex-start; background: var(--panel); border: 1px solid var(--border); }
+  .stages { align-self: flex-start; width: 100%; max-width: 720px;
+            background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+            padding: 12px 14px; }
+  .stage { display: flex; align-items: center; gap: 10px; padding: 8px 4px;
+           border-bottom: 1px dashed var(--border); font-size: 14px; }
+  .stage:last-child { border-bottom: none; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; flex: 0 0 14px;
+         background: #2a335e; border: 2px solid #3a4786; }
+  .stage.running .dot { background: transparent; border: 2px solid var(--running);
+                        border-top-color: transparent; animation: spin 0.8s linear infinite; }
+  .stage.done .dot { background: var(--ok); border-color: var(--ok); }
+  .stage.bad  .dot { background: var(--bad); border-color: var(--bad); }
+  .stage .label { flex: 1; }
+  .stage .detail { font-size: 12px; color: var(--ink-dim); margin-left: 24px; margin-top: 2px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .result { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
+            padding: 14px 16px; margin-top: 10px; }
+  .result h3 { margin: 0 0 8px; font-size: 14px; color: var(--ink-dim); font-weight: 500; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px;
+          border: 1px solid var(--border); margin-right: 6px; margin-top: 4px; }
+  .pill.ok  { color: var(--ok);  border-color: var(--ok); }
+  .pill.bad { color: var(--bad); border-color: var(--bad); }
+  .med { font-size: 22px; font-weight: 600; letter-spacing: 0.3px; margin-top: 4px; }
+  form { display: flex; gap: 10px; }
+  textarea { flex: 1; min-height: 60px; resize: vertical; background: var(--panel);
+             color: var(--ink); border: 1px solid var(--border); border-radius: 10px;
+             padding: 10px 12px; font: inherit; }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  button { background: var(--accent); color: #0b1020; border: 0; border-radius: 10px;
+           padding: 0 18px; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: 0.6; cursor: wait; }
+  .foot { color: var(--ink-dim); font-size: 12px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Symptom Blockchain · Patient Console</h1>
+    <span class="tag">BioBERT · DRap · SymptomRepo · PK Formulary · Guardrails</span>
+  </header>
+
+  <div id="chat" class="chat"></div>
+
+  <form id="form">
+    <textarea id="q" placeholder="Describe your symptoms (e.g. 'fever, cough and body aches for 3 days')"></textarea>
+    <button id="send">Ask</button>
+  </form>
+  <div class="foot">Not medical advice. Demo for the whiteboard flow: Patient → Extract → DRap → Smart Contract → Model → Governance.</div>
+</div>
+
+<script>
+const chat = document.getElementById('chat');
+const form = document.getElementById('form');
+const q = document.getElementById('q');
+const sendBtn = document.getElementById('send');
+
+const STAGES = [
+  ['extract',    'Extracting symptoms with BioBERT NER'],
+  ['drap',       'DRap reducing the search space'],
+  ['chain',      'Writing record to smart contract'],
+  ['predict',    'Forwarding symptoms to the model'],
+  ['governance', 'AI governance guardrails'],
+];
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function renderStages() {
+  const wrap = el('div', 'stages');
+  const rows = {};
+  STAGES.forEach(([name, label]) => {
+    const row = el('div', 'stage');
+    row.dataset.name = name;
+    const dot = el('span', 'dot');
+    const main = el('div');
+    const lab = el('div', 'label', label);
+    const det = el('div', 'detail', '');
+    main.append(lab, det);
+    row.append(dot, main);
+    wrap.append(row);
+    rows[name] = { row, det };
+  });
+  return { wrap, rows };
+}
+
+function fmtDetail(name, d) {
+  if (!d) return '';
+  if (name === 'extract')    return d.length ? 'Found: ' + d.join(', ') : 'No symptoms recognized';
+  if (name === 'drap')       return d.map(([c, s]) => `${c} (${s})`).slice(0, 4).join(' · ');
+  if (name === 'chain')      return `tx ${d.txHash.slice(0, 10)}… · record #${d.recordId}`;
+  if (name === 'predict')    return `${d.medicine} (conf ${d.confidence})`;
+  if (name === 'governance') return d.ok ? 'Passed' : `Refused: ${d.reason}`;
+  return JSON.stringify(d);
+}
+
+async function ask(text) {
+  chat.append(el('div', 'msg patient', text));
+  const { wrap, rows } = renderStages();
+  chat.append(wrap);
+  window.scrollTo(0, document.body.scrollHeight);
+
+  const res = await fetch('/predict-stream', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ text })
+  });
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  let final = null;
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    const events = buf.split('\n\n');
+    buf = events.pop();
+    for (const raw of events) {
+      const lines = raw.split('\n');
+      const ev = lines.find(l => l.startsWith('event:'))?.slice(6).trim();
+      const data = JSON.parse(lines.find(l => l.startsWith('data:')).slice(5).trim());
+      if (ev === 'stage') {
+        const r = rows[data.name];
+        if (!r) continue;
+        r.row.classList.remove('running', 'done', 'bad');
+        if (data.status === 'running') r.row.classList.add('running');
+        if (data.status === 'done') {
+          r.row.classList.add('done');
+          r.det.textContent = fmtDetail(data.name, data.detail);
+          if (data.name === 'governance' && data.detail && !data.detail.ok) {
+            r.row.classList.remove('done');
+            r.row.classList.add('bad');
+          }
+        }
+      } else if (ev === 'final') {
+        final = data;
+      }
+    }
+  }
+
+  const result = el('div', 'result');
+  result.append(el('h3', '', 'Recommendation'));
+  const med = el('div', 'med', final.recommendation);
+  result.append(med);
+  const pill = el('span', 'pill ' + (final.governance_ok ? 'ok' : 'bad'),
+                  final.governance_ok ? 'Governance ✓' : 'Governance refused: ' + final.reason);
+  result.append(pill);
+  if (final.symptoms.length) {
+    const d = el('div', 'foot', 'Symptoms: ' + final.symptoms.join(', '));
+    d.style.marginTop = '8px';
+    result.append(d);
+  }
+  if (final.candidates.length) {
+    const d = el('div', 'foot', 'Candidates: ' + final.candidates.slice(0, 5).join(', '));
+    result.append(d);
+  }
+  chat.append(result);
+  window.scrollTo(0, document.body.scrollHeight);
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = q.value.trim();
+  if (!text) return;
+  q.value = '';
+  sendBtn.disabled = true;
+  try { await ask(text); }
+  finally { sendBtn.disabled = false; q.focus(); }
+});
+
+// Welcome
+chat.append(el('div', 'msg bot', "Hi. Tell me what you're feeling and I'll run it through the pipeline."));
+</script>
+</body>
+</html>
