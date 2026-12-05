@@ -1,0 +1,14 @@
+services:
+  ganache:
+    image: trufflesuite/ganache:latest
+    command: ["--chain.chainId", "1337", "--wallet.deterministic"]
+    ports: ["8545:8545"]
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    environment:
+      USE_CHAIN: "0"
+    ports: ["8000:8000"]
+    depends_on: [ganache]

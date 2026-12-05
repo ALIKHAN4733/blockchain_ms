@@ -3,6 +3,8 @@ __pycache__/
 .venv/
 venv/
 .env
-*.joblib
+hardhat/node_modules/
+hardhat/cache/
+hardhat/artifacts/
 data/mimic/
 .DS_Store

@@ -48,7 +48,40 @@ and governance pass/fail back to the record.
 
 ```
 contracts/   Solidity sources
+hardhat/     Hardhat project (deploy scripts + contract tests)
 src/         Python pipeline (extractor, drap, model, governance, chain)
-data/        Vocab, templates, formulary, contract ABI
-scripts/     One-shot builders for vocab & templates
+api/         FastAPI service
+tests/       Pytest unit tests
+data/        Vocab, templates, formulary, model, contract ABI
+scripts/     One-shot builders + model training
+docker/      API Dockerfile (docker-compose.yml at root)
+```
+
+## Deploying the contract
+
+```bash
+cd hardhat && npm install
+npx hardhat test                        # contract unit tests
+npx hardhat node                        # local chain in another terminal
+npm run deploy:local                    # deploy to localhost
+# or
+SEPOLIA_RPC=... PRIVATE_KEY=... npm run deploy:sepolia
+```
+
+## Running the API
+
+```bash
+uvicorn api.service:app --reload
+# or
+docker compose up --build
+curl -X POST localhost:8000/predict \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"fever cough body aches"}'
+```
+
+## Tests
+
+```bash
+pytest -q                  # python side
+cd hardhat && npx hardhat test   # solidity side
 ```
