@@ -1,0 +1,7 @@
+[
+  {"anonymous":false,"inputs":[{"indexed":true,"name":"id","type":"uint256"},{"indexed":false,"name":"prediction","type":"string"},{"indexed":false,"name":"governanceOk","type":"bool"}],"name":"PredictionPosted","type":"event"},
+  {"anonymous":false,"inputs":[{"indexed":true,"name":"id","type":"uint256"},{"indexed":true,"name":"patient","type":"address"},{"indexed":false,"name":"symptomHash","type":"bytes32"},{"indexed":false,"name":"cid","type":"string"}],"name":"SymptomsSubmitted","type":"event"},
+  {"inputs":[{"name":"symptomHash","type":"bytes32"},{"name":"cid","type":"string"}],"name":"submitSymptoms","outputs":[{"name":"id","type":"uint256"}],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"name":"id","type":"uint256"},{"name":"prediction","type":"string"},{"name":"governanceOk","type":"bool"}],"name":"postPrediction","outputs":[],"stateMutability":"nonpayable","type":"function"},
+  {"inputs":[{"name":"","type":"uint256"}],"name":"records","outputs":[{"name":"patient","type":"address"},{"name":"symptomHash","type":"bytes32"},{"name":"cid","type":"string"},{"name":"timestamp","type":"uint64"},{"name":"prediction","type":"string"},{"name":"governanceOk","type":"bool"}],"stateMutability":"view","type":"function"}
+]

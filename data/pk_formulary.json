@@ -1,0 +1,35 @@
+{
+  "medicines": [
+    "Paracetamol",
+    "Panadol",
+    "Brufen",
+    "Augmentin",
+    "Flagyl",
+    "Amoxil",
+    "Risek",
+    "Ventolin",
+    "Glucophage",
+    "Tenormin",
+    "Disprin",
+    "Hydryllin",
+    "Nims",
+    "Imodium",
+    "Zofran"
+  ],
+  "symptom_to_medicine": {
+    "fever": "Panadol",
+    "cough": "Hydryllin",
+    "chest pain": "Disprin",
+    "headache": "Panadol",
+    "nausea": "Zofran",
+    "diarrhea": "Imodium",
+    "sore throat": "Augmentin",
+    "shortness of breath": "Ventolin",
+    "abdominal pain": "Risek",
+    "body aches": "Brufen"
+  },
+  "interactions": {
+    "Disprin": ["Brufen"],
+    "Augmentin": ["Flagyl"]
+  }
+}
