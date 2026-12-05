@@ -3,7 +3,7 @@
 Thin logistic-regression classifier trained offline on MIMIC-derived
 labels, loaded from a joblib artifact. Falls back to a deterministic
 rule-based predictor so the pipeline runs end-to-end without a
-trained model present.
+trained model present. ok
 """
 
 from __future__ import annotations
